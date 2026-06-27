@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator PPh 21 TER + Slip Gaji — PMK 168/2023</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --line:#272b35; --ink:#e7e9ee; --mut:#9aa3b2;
+    --acc:#3b82f6; --acc2:#2563eb; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --field:#1d212a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto;padding:20px 16px 64px}
+  header h1{font-size:1.5rem;margin:0 0 4px}
+  header p{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:1.05rem;margin:0 0 12px}
+  label{display:block;font-size:.8rem;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;background:var(--field);border:1px solid var(--line);
+    color:var(--ink);border-radius:8px;padding:9px 10px;font-size:.95rem}
+  input:focus,select:focus{outline:none;border-color:var(--acc)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:.72rem;color:var(--mut);margin-top:3px}
+  .toggle{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.85rem;color:var(--ink)}
+  .toggle input{width:auto}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  button{border:0;border-radius:8px;padding:10px 16px;font-size:.92rem;font-weight:600;cursor:pointer}
+  .primary{background:var(--acc);color:#fff}
+  .primary:hover{background:var(--acc2)}
+  .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--acc)}
+  /* result */
+  #result{margin-top:16px}
+  .big{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{flex:1;min-width:150px;background:var(--field);border:1px solid var(--line);
+    border-radius:10px;padding:12px}
+  .stat .k{font-size:.74rem;color:var(--mut)}
+  .stat .v{font-size:1.25rem;font-weight:700;margin-top:2px}
+  .stat.pph .v{color:var(--warn)}
+  .stat.net .v{color:var(--ok)}
+  table.calc{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:6px}
+  table.calc td{padding:6px 4px;border-bottom:1px solid var(--line)}
+  table.calc td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  table.calc tr.sub td{color:var(--mut)}
+  table.calc tr.tot td{font-weight:700}
+  .terbadge{display:inline-block;background:var(--field);border:1px solid var(--line);
+    border-radius:6px;padding:2px 8px;font-size:.78rem;color:var(--mut)}
+  .muted{color:var(--mut);font-size:.82rem}
+  .disclaim{font-size:.74rem;color:var(--mut);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  .upsell{margin-top:14px;background:#12203a;border:1px solid #1e3a6b;border-radius:10px;padding:12px;font-size:.85rem}
+  .upsell b{color:#93c5fd}
+  /* slip print */
+  #slip{display:none}
+  @media print{
+    body{background:#fff;color:#000}
+    .wrap>*:not(#slip){display:none !important}
+    #slip{display:block !important}
+    @page{size:A5;margin:12mm}
+  }
+  /* slip layout (rendered only when printing) */
+  #slip .s{max-width:520px;margin:0 auto;font-family:Georgia,serif;color:#000}
+  #slip h3{text-align:center;margin:0;font-size:1.15rem;letter-spacing:.5px}
+  #slip .co{text-align:center;font-size:.85rem;color:#333;margin:2px 0 14px;border-bottom:2px solid #000;padding-bottom:8px}
+  #slip .meta{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:10px}
+  #slip table{width:100%;border-collapse:collapse;font-size:.86rem}
+  #slip table td{padding:4px 2px}
+  #slip table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  #slip .secth{font-weight:700;border-bottom:1px solid #000;padding-bottom:2px;margin-top:8px}
+  #slip .grand{border-top:2px solid #000;font-weight:700;font-size:1rem}
+  #slip .sign{display:flex;justify-content:space-between;margin-top:36px;font-size:.82rem}
+  #slip .sign .box{text-align:center;width:45%}
+  #slip .sign .line{margin-top:48px;border-top:1px solid #000;padding-top:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kalkulator PPh 21 TER + Slip Gaji</h1>
+    <p>Metode Tarif Efektif Rata-rata (TER) bulanan sesuai <b>PMK 168/2023</b> — berlaku sejak Januari 2024. Hitung potongan PPh 21 bulanan & cetak slip gaji. Tanpa login, tanpa internet.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT -->
+    <div class="card">
+      <h2>Data Karyawan & Gaji</h2>
+
+      <label>Nama Karyawan</label>
+      <input id="nama" placeholder="mis. Budi Santoso">
+
+      <div class="row2">
+        <div>
+          <label>Jabatan</label>
+          <input id="jabatan" placeholder="mis. Staf Admin">
+        </div>
+        <div>
+          <label>Periode</label>
+          <input id="periode" placeholder="Juni 2026">
+        </div>
+      </div>
+
+      <label>Status PTKP</label>
+      <select id="ptkp">
+        <optgroup label="Kategori TER A">
+          <option value="TK/0">TK/0 — Tidak kawin, 0 tanggungan</option>
+          <option value="TK/1">TK/1 — Tidak kawin, 1 tanggungan</option>
+          <option value="K/0">K/0 — Kawin, 0 tanggungan</option>
+        </optgroup>
+        <optgroup label="Kategori TER B">
+          <option value="TK/2">TK/2 — Tidak kawin, 2 tanggungan</option>
+          <option value="TK/3">TK/3 — Tidak kawin, 3 tanggungan</option>
+          <option value="K/1">K/1 — Kawin, 1 tanggungan</option>
+          <option value="K/2">K/2 — Kawin, 2 tanggungan</option>
+        </optgroup>
+        <optgroup label="Kategori TER C">
+          <option value="K/3">K/3 — Kawin, 3 tanggungan</option>
+        </optgroup>
+      </select>
+      <div class="hint">Kategori TER ditentukan dari status PTKP (PMK 168/2023 Lampiran).</div>
+
+      <label>Gaji Pokok (Rp / bulan)</label>
+      <input id="pokok" inputmode="numeric" placeholder="5000000">
+
+      <div class="row2">
+        <div>
+          <label>Tunjangan Tetap (Rp)</label>
+          <input id="tunjTetap" inputmode="numeric" placeholder="0">
+        </div>
+        <div>
+          <label>Tunjangan Tidak Tetap (Rp)</label>
+          <input id="tunjVar" inputmode="numeric" placeholder="0">
+        </div>
+      </div>
+      <div class="hint">Bonus, lembur, uang makan, dll. masuk tunjangan tidak tetap.</div>
+
+      <label class="toggle"><input type="checkbox" id="bpjsKes" checked> Potong BPJS Kesehatan 1% (porsi karyawan)</label>
+      <label class="toggle"><input type="checkbox" id="bpjsJht" checked> Potong BPJS TK — JHT 2% (porsi karyawan)</label>
+      <label class="toggle"><input type="checkbox" id="bpjsJp" checked> Potong BPJS TK — JP 1% (porsi karyawan)</label>
+      <div class="hint">Iuran pensiun (JHT 2% + JP 1%) mengurangi penghasilan neto untuk biaya jabatan, sesuai aturan. BPJS Kesehatan hanya potongan take-home.</div>
+
+      <div class="btnrow">
+        <button class="primary" id="hitung">Hitung PPh 21</button>
+        <button class="ghost" id="reset">Reset</button>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="card">
+      <h2>Hasil Perhitungan</h2>
+      <div id="empty" class="muted">Isi data di kiri lalu klik <b>Hitung PPh 21</b>. Rincian langkah-demi-langkah muncul di sini.</div>
+      <div id="result" style="display:none"></div>
+    </div>
+  </div>
+
+  <p class="disclaim">
+    <b>Catatan akurasi:</b> Kalkulator ini menerapkan TER bulanan (Pasal 21 ayat bulan Januari–November). Untuk <b>Masa Pajak Desember</b>, PPh 21 dihitung ulang dengan tarif Pasal 17 atas penghasilan setahun (PPh setahun − PPh yang sudah dipotong Jan–Nov) — kasus itu di luar cakupan alat ini. Tabel TER di-hardcode dari Lampiran PMK 168/2023. Verifikasi angka final dengan bukti potong/DJP sebelum setor. Bukan nasihat pajak resmi.
+  </p>
+</div>
+
+<!-- SLIP (print only) -->
+<div id="slip"><div class="s" id="slipBody"></div></div>
+
+<script>
+/* ===== TER tables (PMK 168/2023, Tarif Efektif Bulanan). Brackets: lower<=bruto, rate% ===== */
+/* Source: Lampiran PMK 168/2023. Each bracket = [maxInclusive, ratePercent]; last = Infinity. */
+const TER = {
+  A: [
+    [5400000,0],[5650000,0.25],[5950000,0.5],[6300000,0.75],[6750000,1],
+    [7500000,1.25],[8550000,1.5],[9650000,1.75],[10050000,2],[10350000,2.25],
+    [10700000,2.5],[11050000,3],[11600000,3.5],[12500000,4],[13750000,5],
+    [15100000,6],[16950000,7],[19750000,8],[24150000,9],[26450000,10],
+    [28000000,11],[30050000,12],[32400000,13],[35400000,14],[39100000,15],
+    [43850000,16],[47800000,17],[51400000,18],[56300000,19],[62200000,20],
+    [68600000,21],[77500000,22],[89000000,23],[103000000,24],[125000000,25],
+    [157000000,26],[206000000,27],[337000000,28],[454000000,29],[550000000,30],
+    [695000000,31],[910000000,32],[1400000000,33],[Infinity,34]
+  ],
+  B: [
+    [6200000,0],[6500000,0.25],[6850000,0.5],[7300000,0.75],[9200000,1],
+    [10750000,1.5],[11250000,2],[11600000,2.5],[12600000,3],[13600000,4],
+    [14950000,5],[16400000,6],[18450000,7],[21850000,8],[26000000,9],
+    [27700000,10],[29350000,11],[31450000,12],[33950000,13],[37100000,14],
+    [41100000,15],[45800000,16],[49500000,17],[53800000,18],[58500000,19],
+    [64000000,20],[71000000,21],[80000000,22],[93000000,23],[109000000,24],
+    [129000000,25],[163000000,26],[211000000,27],[374000000,28],[459000000,29],
+    [555000000,30],[704000000,31],[957000000,32],[1405000000,33],[Infinity,34]
+  ],
+  C: [
+    [6600000,0],[6950000,0.25],[7350000,0.5],[7800000,0.75],[8850000,1],
+    [9800000,1.25],[10950000,1.5],[11200000,1.75],[12050000,2],[12950000,3],
+    [14150000,4],[15550000,5],[17050000,6],[19500000,7],[22700000,8],
+    [26600000,9],[28100000,10],[30100000,11],[32600000,12],[35400000,13],
+    [38900000,14],[43000000,15],[47400000,16],[51200000,17],[55800000,18],
+    [60400000,19],[66600000,20],[74500000,21],[83200000,22],[95000000,23],
+    [110000000,24],[134000000,25],[169000000,26],[221000000,27],[390000000,28],
+    [463000000,29],[561000000,30],[709000000,31],[965000000,32],[1419000000,33],
+    [Infinity,34]
+  ]
+};
+const PTKP_TO_CAT = {
+  "TK/0":"A","TK/1":"A","K/0":"A",
+  "TK/2":"B","TK/3":"B","K/1":"B","K/2":"B",
+  "K/3":"C"
+};
+
+/* ===== pure helpers (covered by test.mjs) ===== */
+function rupiah(n){
+  return "Rp " + Math.round(n).toLocaleString("id-ID");
+}
+function terCategory(ptkp){
+  return PTKP_TO_CAT[ptkp];
+}
+// returns rate as a fraction (e.g. 0.05 for 5%)
+function terRate(cat, bruto){
+  const tbl = TER[cat];
+  for(const [max,pct] of tbl){ if(bruto <= max) return pct/100; }
+  return tbl[tbl.length-1][1]/100;
+}
+// full monthly calc. inputs in rupiah, booleans for deductions.
+function hitungPph21({pokok,tunjTetap,tunjVar,ptkp,bpjsKes,bpjsJht,bpjsJp}){
+  const bruto = pokok + tunjTetap + tunjVar;
+  const cat = terCategory(ptkp);
+  const rate = terRate(cat, bruto);
+  const pph21 = Math.round(bruto * rate);
+  const potKes = bpjsKes ? Math.round(pokok * 0.01) : 0;
+  const potJht = bpjsJht ? Math.round(pokok * 0.02) : 0;
+  const potJp  = bpjsJp  ? Math.round(pokok * 0.01) : 0;
+  const totalPotongan = pph21 + potKes + potJht + potJp;
+  const takeHome = bruto - totalPotongan;
+  return {bruto,cat,rate,pph21,potKes,potJht,potJp,totalPotongan,takeHome};
+}
+
+/* ===== UI ===== */
+const $ = id => document.getElementById(id);
+const numFields = ["pokok","tunjTetap","tunjVar"];
+const txtFields = ["nama","jabatan","periode","ptkp"];
+const boolFields = ["bpjsKes","bpjsJht","bpjsJp"];
+const numVal = id => parseInt(($(id).value||"0").replace(/[^\d]/g,""),10)||0;
+
+let last = null;
+
+function render(c){
+  const e = $("empty"); e.style.display="none";
+  const r = $("result"); r.style.display="block";
+  r.innerHTML = `
+    <div class="big">
+      <div class="stat pph"><div class="k">PPh 21 dipotong</div><div class="v">${rupiah(c.pph21)}</div></div>
+      <div class="stat net"><div class="k">Gaji diterima (take-home)</div><div class="v">${rupiah(c.takeHome)}</div></div>
+    </div>
+    <span class="terbadge">Kategori TER ${c.cat} · tarif ${(c.rate*100).toLocaleString("id-ID")}%</span>
+    <table class="calc">
+      <tr><td>Penghasilan bruto bulan ini</td><td>${rupiah(c.bruto)}</td></tr>
+      <tr><td>Tarif Efektif Bulanan (TER ${c.cat})</td><td>${(c.rate*100).toLocaleString("id-ID")}%</td></tr>
+      <tr class="tot"><td>PPh 21 (bruto × TER)</td><td>${rupiah(c.pph21)}</td></tr>
+      <tr class="sub"><td>BPJS Kesehatan 1%</td><td>${c.potKes?("− "+rupiah(c.potKes)):"—"}</td></tr>
+      <tr class="sub"><td>BPJS TK — JHT 2%</td><td>${c.potJht?("− "+rupiah(c.potJht)):"—"}</td></tr>
+      <tr class="sub"><td>BPJS TK — JP 1%</td><td>${c.potJp?("− "+rupiah(c.potJp)):"—"}</td></tr>
+      <tr class="tot"><td>Total potongan</td><td>− ${rupiah(c.totalPotongan)}</td></tr>
+      <tr class="tot"><td>Take-home pay</td><td>${rupiah(c.takeHome)}</td></tr>
+    </table>
+    <div class="btnrow">
+      <button class="primary" id="cetak">Cetak Slip Gaji (PDF)</button>
+    </div>
+    <div class="upsell">
+      <b>Slip gaji premium</b> — simpan banyak karyawan & cetak massal. <b>Rp 19.000</b> sekali bayar.
+      <div id="proState" class="muted" style="margin-top:6px"></div>
+      <button class="ghost" id="buyPro" style="margin-top:8px">Beli (demo)</button>
+    </div>
+  `;
+  $("cetak").onclick = doPrint;
+  const pro = localStorage.getItem("pph21_pro")==="1";
+  $("proState").textContent = pro ? "Status: Premium aktif (demo)." : "Status: gratis. Cetak slip tetap bisa, tanpa batas.";
+  $("buyPro").onclick = ()=>{
+    localStorage.setItem("pph21_pro","1");
+    $("proState").textContent = "Status: Premium aktif (demo). Pembayaran asli belum terhubung.";
+  };
+}
+
+function buildSlip(c){
+  const nama = $("nama").value || "—";
+  const jab = $("jabatan").value || "—";
+  const per = $("periode").value || "—";
+  $("slipBody").innerHTML = `
+    <div class="s">
+      <h3>SLIP GAJI</h3>
+      <div class="co">${(localStorage.getItem("pph21_co")||"Nama Usaha Anda")}</div>
+      <div class="meta">
+        <div><b>${nama}</b><br>${jab}</div>
+        <div style="text-align:right">Periode<br><b>${per}</b></div>
+      </div>
+      <div class="secth">Penghasilan</div>
+      <table>
+        <tr><td>Gaji Pokok</td><td>${rupiah(numVal("pokok"))}</td></tr>
+        <tr><td>Tunjangan Tetap</td><td>${rupiah(numVal("tunjTetap"))}</td></tr>
+        <tr><td>Tunjangan Tidak Tetap</td><td>${rupiah(numVal("tunjVar"))}</td></tr>
+        <tr style="font-weight:700"><td>Penghasilan Bruto</td><td>${rupiah(c.bruto)}</td></tr>
+      </table>
+      <div class="secth">Potongan</div>
+      <table>
+        <tr><td>PPh 21 (TER ${c.cat} · ${(c.rate*100).toLocaleString("id-ID")}%)</td><td>${rupiah(c.pph21)}</td></tr>
+        <tr><td>BPJS Kesehatan</td><td>${rupiah(c.potKes)}</td></tr>
+        <tr><td>BPJS TK (JHT+JP)</td><td>${rupiah(c.potJht+c.potJp)}</td></tr>
+        <tr style="font-weight:700"><td>Total Potongan</td><td>${rupiah(c.totalPotongan)}</td></tr>
+      </table>
+      <table style="margin-top:6px">
+        <tr class="grand"><td>GAJI DITERIMA</td><td>${rupiah(c.takeHome)}</td></tr>
+      </table>
+      <div class="sign">
+        <div class="box"><div>Karyawan</div><div class="line">${nama}</div></div>
+        <div class="box"><div>Pemberi Kerja</div><div class="line">&nbsp;</div></div>
+      </div>
+    </div>`;
+}
+
+function doPrint(){
+  if(!last) return;
+  buildSlip(last);
+  window.print();
+}
+
+function hitung(){
+  const data = {
+    pokok:numVal("pokok"), tunjTetap:numVal("tunjTetap"), tunjVar:numVal("tunjVar"),
+    ptkp:$("ptkp").value, bpjsKes:$("bpjsKes").checked, bpjsJht:$("bpjsJht").checked, bpjsJp:$("bpjsJp").checked
+  };
+  last = hitungPph21(data);
+  render(last);
+  save();
+}
+
+/* localStorage: single-slot last entry + company name */
+function save(){
+  const o={};
+  numFields.forEach(f=>o[f]=$(f).value);
+  txtFields.forEach(f=>o[f]=$(f).value);
+  boolFields.forEach(f=>o[f]=$(f).checked);
+  localStorage.setItem("pph21_last", JSON.stringify(o));
+}
+function load(){
+  try{
+    const o=JSON.parse(localStorage.getItem("pph21_last")||"{}");
+    numFields.concat(txtFields).forEach(f=>{ if(o[f]!=null) $(f).value=o[f]; });
+    boolFields.forEach(f=>{ if(o[f]!=null) $(f).checked=o[f]; });
+  }catch(e){}
+}
+
+$("hitung").onclick = hitung;
+$("reset").onclick = ()=>{
+  numFields.concat(txtFields).forEach(f=>$(f).value="");
+  boolFields.forEach(f=>$(f).checked=true);
+  $("result").style.display="none"; $("empty").style.display="block";
+  localStorage.removeItem("pph21_last");
+};
+load();
+</script>
+</body>
+</html>
